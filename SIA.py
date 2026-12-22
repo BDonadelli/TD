@@ -37,8 +37,17 @@ SPREADSHEET_ID = '1Mse441x9H8uByQkSTVngIKUmH5iBFwEuhGjo1LhqGE8'
 # ciclo de espera e o script nunca vai reconhecer o próximo download
 # como "novo". Por isso limpamos todo .csv da pasta antes de começar
 # (os dois arquivos finais são sempre regenerados nesta mesma execução).
+PREFIXO_SI = 'statusinvest-busca-avancada'
+
+
+def eh_csv_do_status_invest(nome):
+    # Aceita também "statusinvest-busca-avancada (1).csv" etc.
+    return nome.startswith(PREFIXO_SI) and nome.endswith('.csv')
+
+
+# Apaga só os arquivos deste script: a pasta pode ter CSVs de outros
 for filename in os.listdir(data_path):
-    if filename.endswith('.csv'):
+    if eh_csv_do_status_invest(filename) or filename in ('SI_Acoes.csv', 'fundamentuspp.csv'):
         os.remove(os.path.join(data_path, filename))
 
 
@@ -62,13 +71,13 @@ print('====== Ação manual necessária')
 print('  👉 Faça login se for pedido, clique em "Buscar" e depois em "Download".')
 print('  👉 Salve (ou configure seu navegador pra sempre baixar) o CSV em:')
 print(f'     {data_path}')
-print(f'  ⏳ Aguardando um arquivo .csv novo aparecer em: {data_path}')
+print(f'  ⏳ Aguardando o {PREFIXO_SI}.csv aparecer em: {data_path}')
 print('     (sem prazo — o script fica esperando; Ctrl+C para cancelar)')
 
 
 def aguardar_arquivo_novo(arquivos_antes, timeout=None, lembrete_a_cada=20):
     """
-    Espera um .csv novo em data_path que não existia antes. Se `timeout`
+    Espera um CSV novo do Status Invest em data_path. Se `timeout`
     for None, espera indefinidamente, imprimindo um lembrete a cada
     `lembrete_a_cada` segundos. Se mais de um .csv novo aparecer (ex.:
     o navegador salvou um "(1)" de uma tentativa duplicada), pega o
@@ -78,7 +87,7 @@ def aguardar_arquivo_novo(arquivos_antes, timeout=None, lembrete_a_cada=20):
     proximo_lembrete = lembrete_a_cada
     while timeout is None or decorrido < timeout:
         atuais = set(os.listdir(data_path))
-        novos = [f for f in (atuais - arquivos_antes) if f.endswith('.csv')]
+        novos = [f for f in (atuais - arquivos_antes) if eh_csv_do_status_invest(f)]
         if novos:
             novos.sort(
                 key=lambda f: os.path.getmtime(os.path.join(data_path, f)),
